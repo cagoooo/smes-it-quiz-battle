@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const game = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
@@ -390,6 +391,30 @@ test('題庫選項隨機打亂與 correct 索引同步更新', () => {
 test('選項長度動態拉平平衡機制（語意修飾填充技術）', () => {
   assert.match(game, /function balanceOptionLengths\(/);
   assert.match(game, /return balanceOptionLengths\(q\)/);
+});
+
+test('選項補字不編造理由，且不依正解位置判斷', () => {
+  const source = game.slice(game.indexOf('function balanceOptionLengths('), game.indexOf('function shuffleQuestion('));
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  const answers = ['生日', '不同網站分別使用獨特的長密碼', '電話', '123456'];
+  const first = context.balanceOptionLengths({unit:'safety', a:[...answers], correct:1});
+  const second = context.balanceOptionLengths({unit:'safety', a:[...answers], correct:0});
+  assert.deepEqual(Array.from(first.a), Array.from(second.a));
+  assert.ok(first.a.every(text => text.includes('（') && text.endsWith('）')));
+  assert.ok(!first.a[0].includes('確保個人資訊安全'));
+  assert.ok(first.a.every((text, i) => text.startsWith(answers[i])));
+});
+
+test('連擊增傷只作用於啟用天賦的人類玩家', () => {
+  const source = game.slice(game.indexOf('function moveDamage('), game.indexOf('\n', game.indexOf('function moveDamage(')));
+  const state = {talents:{critical_combo:true}};
+  const context = vm.createContext({state, getSkill:()=>({damage:10})});
+  vm.runInContext(source, context);
+  assert.equal(context.moveDamage({isCpu:false,streak:3}, 'light'), 19);
+  assert.equal(context.moveDamage({isCpu:true,streak:3}, 'light'), 14);
+  state.talents.critical_combo = false;
+  assert.equal(context.moveDamage({isCpu:false,streak:3}, 'light'), 14);
 });
 
 test('Esports 級賽事動態播報跑馬燈與進行曲', () => {
