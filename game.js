@@ -297,6 +297,10 @@ function setupBattle(retryQuestions=[]) {
 
   const enemy = random(cpuEnemies);
   state.p2 = state.mode === 'solo' ? createFighter(enemy, true) : createFighter(state.character2);
+  if (state.talents.energy_overdrive) {
+    state.p1.meter = 20;
+    if (!state.p2.isCpu) state.p2.meter = 20;
+  }
   if (state.mode === 'duel' && p2NameVal) state.p2.name = p2NameVal;
   state.p2.team = p2TeamVal;
   
@@ -353,73 +357,17 @@ function setTurn(turn) {
   } 
 }
 function balanceOptionLengths(q) {
-  if (!q || !q.a || typeof q.correct !== 'number') return q;
-  const correctText = q.a[q.correct];
-  const correctLen = correctText.length;
-  
-  const paddingDb = {
-    safety: [
-      '以防帳密遭到外洩',
-      '以確保個人資訊安全',
-      '並立即回報師長處理',
-      '避免造成系統損害',
-      '這是較為妥善的作法',
-      '以防造成更大損失',
-      '並做好防護措施',
-      '以防設備遭到侵害'
-    ],
-    coding: [
-      '以確保程式能順利執行',
-      '這在寫程式時很常使用',
-      '以方便後續的除錯處理',
-      '讓電腦能正確判讀資料',
-      '這是常見的程式寫法',
-      '以加速程式運行效能',
-      '並建立良好的編碼習慣'
-    ],
-    digital: [
-      '並尊重他人的使用權益',
-      '以避免造成不必要的誤會',
-      '這是合格數位公民的責任',
-      '並主動查證消息真實性',
-      '以利後續的追蹤查核',
-      '這也是很重要的網路禮儀',
-      '以保護大家的隱私安全'
-    ],
-    mixed: [
-      '以利日後的檔案管理',
-      '這是小組合作的良好習慣',
-      '以提升資訊整理的效率',
-      '並做好版本控制與標記',
-      '這對學習非常有幫助'
-    ]
-  };
-
-  const unit = q.unit || 'mixed';
-  const pool = paddingDb[unit] || paddingDb.mixed;
-
-  q.a = q.a.map((text, idx) => {
-    if (idx === q.correct) return text;
-    if (correctLen - text.length >= 4) {
-      const connector = !/[,，、。！!]$/.test(text) ? '，' : '';
-      let bestPadding = pool[0];
-      let bestDiff = Infinity;
-      
-      pool.forEach(pad => {
-        const fullLen = text.length + connector.length + pad.length;
-        const diff = Math.abs(correctLen - fullLen);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          bestPadding = pad;
-        }
-      });
-      return text + connector + bestPadding;
-    }
-    return text;
-  });
+  if (!q || !Array.isArray(q.a) || !q.a.length) return q;
+  // 所有選項一視同仁，只加中性的分類標籤，避免替錯誤做法編造理由。
+  const topics = { safety:'網安', coding:'程式', digital:'數位公民', mixed:'資訊' };
+  const topic = topics[q.unit] || topics.mixed;
+  const labels = ['（選項）', `（${topic}題選項）`, `（請仔細判斷這個${topic}題選項）`];
+  const longest = Math.max(...q.a.map(text => text.length));
+  const target = longest + labels[0].length;
+  q.a = q.a.map(text => text + labels.reduce((best, label) =>
+    Math.abs(target - text.length - label.length) < Math.abs(target - text.length - best.length) ? label : best));
   return q;
 }
-
 function shuffleQuestion(originalQ) {
   if (!originalQ) return originalQ;
   const q = JSON.parse(JSON.stringify(originalQ));
@@ -451,10 +399,10 @@ function getQuestion(level, useRetry=false) {
   return shuffleQuestion(q);
 }
 function clearQuestionTimer(){window.clearInterval(state.questionTimerId);state.questionTimerId=null;}
-function startQuestionTimer(skill){clearQuestionTimer();let seconds=skill.id==='light'?14:skill.id==='heavy'?17:skill.id==='tactical'?20:24;if(state.bossGlitchActive)seconds=15;const output=$('question-timer');const tick=()=>output.textContent=`⏱ ${seconds}s`;tick();state.questionTimerId=window.setInterval(()=>{if(document.hidden)return;seconds--;tick();if(seconds<=0){clearQuestionTimer();answer(-1,true);}},1000);}
+function startQuestionTimer(skill){clearQuestionTimer();let seconds=skill.id==='light'?14:skill.id==='heavy'?17:skill.id==='tactical'?20:24;if(state.bossGlitchActive)seconds=15;if(!state[state.turn].isCpu && state.talents.swift_decoder)seconds+=5;const output=$('question-timer');const tick=()=>output.textContent=`⏱ ${seconds}s`;tick();state.questionTimerId=window.setInterval(()=>{if(document.hidden)return;seconds--;tick();if(seconds<=0){clearQuestionTimer();answer(-1,true);}},1000);}
 function getSkill(actor, skillId) { return skillId==='ultimate' ? { id:'ultimate', name:actor.ultimate.name, damage:actor.ultimate.damage, meterGain:0, questionLevel:'ultimate', label:'專屬大絕' } : actor.skills.find(skill=>skill.id===skillId); }
 function moveName(actor, skillId) { return getSkill(actor,skillId).name; }
-function moveDamage(actor, skillId) { return getSkill(actor,skillId).damage + Math.min((actor.streak-1)*2,8); }
+function moveDamage(actor, skillId) { const damage=getSkill(actor,skillId).damage + Math.min((actor.streak-1)*2,8); return !actor.isCpu && state.talents.critical_combo && actor.streak>=3 ? Math.ceil(damage*1.3) : damage; }
 function focusBattleScene(delay=0) { window.setTimeout(()=>{ const arena=document.querySelector('.arena'); const rect=arena.getBoundingClientRect(); const viewportHeight=window.innerHeight||document.documentElement.clientHeight; if(rect.top>=0 && rect.bottom<=viewportHeight)return; const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; arena.scrollIntoView({ behavior:reduce?'auto':'smooth', block:'start' }); arena.classList.remove('battle-focus'); void arena.offsetWidth; arena.classList.add('battle-focus'); window.setTimeout(()=>arena.classList.remove('battle-focus'),750); },delay); }
 function playUltimateCombo(actor, defender, damage) {
   const stage=document.querySelector('.arena-stage'), callout=$('ultimate-callout'), effects=$('battle-fx');
@@ -691,7 +639,7 @@ function answer(index,timedOut=false) {
     } catch(e) {}
 
     if(state.bossGlitchActive) {
-      const selfDmg = 30;
+      const selfDmg = !actor.isCpu && state.talents.shield_wall ? 15 : 30;
       actor.health = Math.max(0, actor.health - selfDmg);
       $('feedback').textContent = `💀 解毒失敗！系統遭受病毒入侵，您受到了 ${selfDmg} 點資安反噬傷害！`;
       $('feedback').className = 'feedback bad';
