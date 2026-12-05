@@ -35,11 +35,11 @@ test('內建題庫避免正解明顯偏長', () => {
     if (correctLength - longestDistractor >= 7) excessiveGaps.push(index + 1);
   }
   assert.deepEqual(excessiveGaps, [], '正解不應比所有其他選項多出七個字元以上');
-  assert.ok(uniquelyLongest / questions.length <= 0.19,
+  assert.ok(uniquelyLongest / questions.length <= 0.17,
     `正解為唯一最長選項的比例過高：${uniquelyLongest}/${questions.length}`);
   assert.ok(uniquelyLongestDistractor / questions.length <= 0.22,
     `錯誤選項為唯一最長選項的比例過高：${uniquelyLongestDistractor}/${questions.length}`);
-  assert.ok(uniquelyShortest / questions.length <= 0.13,
+  assert.ok(uniquelyShortest / questions.length <= 0.04,
     `正解為唯一最短選項的比例過高：${uniquelyShortest}/${questions.length}`);
   assert.ok(uniquelyShortestDistractor / questions.length <= 0.34,
     `錯誤選項為唯一最短選項的比例過高：${uniquelyShortestDistractor}/${questions.length}`);

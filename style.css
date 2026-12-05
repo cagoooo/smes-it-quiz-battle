@@ -932,6 +932,14 @@ button { font:inherit; } button:focus-visible,a:focus-visible { outline:3px soli
   animation: glitch-damage-epic-anim 1.2s cubic-bezier(0.25, 0.8, 0.25, 1.2) forwards;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .arena-stage.stage-shake-3d,
+  .arena-stage.stage-earthquake,
+  .arena-stage.stage-3d .fighter.glitch-damage,
+  .arena-stage.stage-3d .fighter.glitch-damage-epic { animation: none; }
+  .arena-stage.stage-3d { transition: none; }
+}
+
 @keyframes glitch-damage-epic-anim {
   0% { transform: translateZ(0) rotateX(0deg) rotateY(0deg) translateY(0); filter: none; }
   10% { transform: translateZ(-160px) rotateX(-35deg) rotateY(-20deg) translateY(-20px); filter: invert(0.5) sepia(1) saturate(10) hue-rotate(-50deg) drop-shadow(0 0 35px #ff3b30); }
