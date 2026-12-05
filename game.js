@@ -1123,9 +1123,7 @@ function initEdTechFeatures() {
   // 載入自訂題庫
   try {
     const custom = JSON.parse(localStorage.getItem('smes-custom-questions'));
-    if (Array.isArray(custom)) {
-      state.customQuestions = custom;
-    }
+    if (Array.isArray(custom) && custom.length) state.customQuestions = validateCustomQuestions(custom);
   } catch (e) {}
   
   // 載入 Gemini API Key
@@ -1398,13 +1396,13 @@ function parseCSV(text) {
     fields.push(current.trim());
     
     // 排除標題列
-    if (i === 0 && (fields[0].includes('主題') || fields[2].includes('題目'))) {
+    if (i === 0 && ((fields[0] || '').includes('主題') || (fields[2] || '').includes('題目'))) {
       continue;
     }
+    if (fields.length < 8) throw new Error(`第 ${i + 1} 列欄位不足。`);
     
     if (fields.length >= 8) {
-      const options = [fields[3], fields[4], fields[5], fields[6]].filter(Boolean);
-      if (options.length < 2) continue;
+      const options = [fields[3], fields[4], fields[5], fields[6]];
       
       const qTitle = fields[0] || '自訂主題';
       customTitle = qTitle !== 'custom' ? qTitle : 'CSV題庫';
@@ -1415,7 +1413,7 @@ function parseCSV(text) {
         level: fields[1] || 'light',
         q: fields[2],
         a: options,
-        correct: parseInt(fields[7]) || 0,
+        correct: fields[7] === '' ? NaN : Number(fields[7]),
         tip: fields[8] || '答題解析提示。'
       });
     }
@@ -1428,12 +1426,24 @@ function parseCSV(text) {
   return result;
 }
 
-function saveCustomQuestions(data, title) {
-  data.forEach(q => {
-    q.unit = 'custom';
-    q.customTitle = title;
-    q.tags = { grade: '三至六年級', competency: '自訂領域', misconception: '自訂複習' };
+function validateCustomQuestions(data) {
+  if (!Array.isArray(data) || data.length === 0) throw new Error('題庫至少要有一題。');
+  return data.map((q, i) => {
+    const prefix = `第 ${i + 1} 題`;
+    if (!q || typeof q.q !== 'string' || !q.q.trim()) throw new Error(`${prefix}缺少題目。`);
+    if (!Array.isArray(q.a) || q.a.length !== 4 || q.a.some(a => typeof a !== 'string' || !a.trim())) throw new Error(`${prefix}必須有四個非空的文字選項。`);
+    const answers = q.a.map(a => a.trim());
+    if (new Set(answers).size !== 4) throw new Error(`${prefix}的選項不可重複。`);
+    if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= 4) throw new Error(`${prefix}的正解索引必須是 0 至 3 的整數。`);
+    if (q.level && !['light', 'heavy', 'tactical', 'ultimate'].includes(q.level)) throw new Error(`${prefix}的題目難度不正確。`);
+    if (q.tip != null && typeof q.tip !== 'string') throw new Error(`${prefix}的解析必須是文字。`);
+    return {...q, q:q.q.trim(), a:answers, level:q.level || 'light', tip:q.tip?.trim() || '請和老師一起討論這題。'};
   });
+}
+
+function saveCustomQuestions(data, title) {
+  data = validateCustomQuestions(data).map(q => ({...q, unit:'custom', customTitle:title,
+    tags:{ grade:'三至六年級', competency:'自訂領域', misconception:'自訂複習' }}));
 
   state.customQuestions = data;
   localStorage.setItem('smes-custom-questions', JSON.stringify(data));

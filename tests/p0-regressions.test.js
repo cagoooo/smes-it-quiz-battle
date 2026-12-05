@@ -406,6 +406,17 @@ test('選項補字不編造理由，且不依正解位置判斷', () => {
   assert.ok(first.a.every((text, i) => text.startsWith(answers[i])));
 });
 
+test('自訂題庫拒絕空題庫、無效選項與錯誤正解，保留有效題目', () => {
+  const source = game.slice(game.indexOf('function validateCustomQuestions('), game.indexOf('function saveCustomQuestions('));
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  const valid = {q:'測試題', a:['甲','乙','丙','丁'], correct:2, level:'light', tip:'說明'};
+  assert.equal(context.validateCustomQuestions([valid])[0].correct, 2);
+  for (const invalid of [[], [{...valid, a:['甲','乙','','丁']}], [{...valid, a:['甲','甲','丙','丁']}], [{...valid, correct:4}], [{...valid, correct:'2'}]]) {
+    assert.throws(() => context.validateCustomQuestions(invalid));
+  }
+});
+
 test('連擊增傷只作用於啟用天賦的人類玩家', () => {
   const source = game.slice(game.indexOf('function moveDamage('), game.indexOf('\n', game.indexOf('function moveDamage(')));
   const state = {talents:{critical_combo:true}};
