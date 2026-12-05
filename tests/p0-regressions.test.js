@@ -428,6 +428,29 @@ test('連擊增傷只作用於啟用天賦的人類玩家', () => {
   assert.equal(context.moveDamage({isCpu:false,streak:3}, 'light'), 14);
 });
 
+test('命中提示顯示實際傷害、放在受擊者位置並自動移除', () => {
+  const source = game.slice(game.indexOf('function showImpact('), game.indexOf('function focusBattleScene('));
+  const created=[];
+  const effects={getBoundingClientRect:()=>({left:100,top:100}),append:node=>created.push(node)};
+  let cleanup;
+  const context=vm.createContext({
+    $:()=>effects,
+    document:{createElement:()=>({style:{},append(child){this.child=child;},remove(){this.removed=true;}})},
+    window:{setTimeout:fn=>{cleanup=fn;}}
+  });
+  vm.runInContext(source,context);
+  const target={getBoundingClientRect:()=>({left:300,top:200,width:100,height:100})};
+  context.showImpact(target,7,'heavy');
+  assert.equal(created[0].child.textContent,'−7');
+  assert.equal(created[0].style.left,'250px');
+  assert.equal(created[0].style.top,'134px');
+  assert.match(created[0].className,/is-heavy/);
+  cleanup();
+  assert.equal(created[0].removed,true);
+  context.showImpact(target,0);
+  assert.equal(created.length,1);
+});
+
 test('Esports 級賽事動態播報跑馬燈與進行曲', () => {
   const consoleHtml = fs.readFileSync(path.join(root, 'console.html'), 'utf8');
   assert.match(consoleHtml, /id="announcer-ticker-container"/);

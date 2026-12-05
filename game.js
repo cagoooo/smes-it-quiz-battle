@@ -403,6 +403,21 @@ function startQuestionTimer(skill){clearQuestionTimer();let seconds=skill.id==='
 function getSkill(actor, skillId) { return skillId==='ultimate' ? { id:'ultimate', name:actor.ultimate.name, damage:actor.ultimate.damage, meterGain:0, questionLevel:'ultimate', label:'專屬大絕' } : actor.skills.find(skill=>skill.id===skillId); }
 function moveName(actor, skillId) { return getSkill(actor,skillId).name; }
 function moveDamage(actor, skillId) { const damage=getSkill(actor,skillId).damage + Math.min((actor.streak-1)*2,8); return !actor.isCpu && state.talents.critical_combo && actor.streak>=3 ? Math.ceil(damage*1.3) : damage; }
+function showImpact(target, damage, strength='normal') {
+  const effects=$('battle-fx');
+  if (!effects || !target || damage<=0) return;
+  const area=effects.getBoundingClientRect(), rect=target.getBoundingClientRect();
+  const impact=document.createElement('div');
+  impact.className=`battle-impact ${strength==='heavy'?'is-heavy':''}`;
+  impact.style.left=`${rect.left-area.left+rect.width*.5}px`;
+  impact.style.top=`${rect.top-area.top+rect.height*.34}px`;
+  const number=document.createElement('span');
+  number.className='battle-impact-number';
+  number.textContent=`−${damage}`;
+  impact.append(number);
+  effects.append(impact);
+  window.setTimeout(()=>impact.remove(),950);
+}
 function focusBattleScene(delay=0) { window.setTimeout(()=>{ const arena=document.querySelector('.arena'); const rect=arena.getBoundingClientRect(); const viewportHeight=window.innerHeight||document.documentElement.clientHeight; if(rect.top>=0 && rect.bottom<=viewportHeight)return; const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; arena.scrollIntoView({ behavior:reduce?'auto':'smooth', block:'start' }); arena.classList.remove('battle-focus'); void arena.offsetWidth; arena.classList.add('battle-focus'); window.setTimeout(()=>arena.classList.remove('battle-focus'),750); },delay); }
 function playUltimateCombo(actor, defender, damage) {
   const stage=document.querySelector('.arena-stage'), callout=$('ultimate-callout'), effects=$('battle-fx');
@@ -464,8 +479,10 @@ function playUltimateCombo(actor, defender, damage) {
     // 2. 命中時間點
     window.setTimeout(()=>{
       if(!state.running)return;
+      const dealt=Math.min(defender.health,chunks[index]);
       defender.health=Math.max(0,defender.health-chunks[index]); state.playerStats[fighterKey(actor)].damage+=chunks[index]; updateUI();
       const target=defender===state.p1?$('fighter-p1'):$('fighter-p2'); target.classList.remove('hit'); void target.offsetWidth; target.classList.add('hit');
+      showImpact(target,dealt,isFinish?'heavy':'normal');
       
       // 3D 粒子與光刃噴濺
       try {
@@ -690,8 +707,11 @@ function attack(actor,defender,damage,skillId) {
   target.classList.remove('hit'); 
   void target.offsetWidth; 
   target.classList.add('hit'); 
-  defender.health=Math.max(0,defender.health-damage); 
+  const dealt=Math.min(defender.health,damage);
+  defender.health=Math.max(0,defender.health-damage);
   state.playerStats[fighterKey(actor)].damage+=damage; 
+  showImpact(target,dealt,skillId==='light'?'normal':'heavy');
+  $('feedback').textContent+=` 造成 ${dealt} 點傷害。`;
   $('battle-fx').append(blast); 
   window.setTimeout(()=>blast.remove(),700); 
 

@@ -447,6 +447,49 @@ button { font:inherit; } button:focus-visible,a:focus-visible { outline:3px soli
   animation: float-up-fade 1.2s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
   white-space: nowrap;
 }
+
+/* 命中數字錨定受擊角色，不攔截按鈕操作。 */
+.battle-impact {
+  position:absolute;
+  z-index:24;
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+}
+.battle-impact::before {
+  content:'';
+  position:absolute;
+  left:50%; top:50%;
+  width:48px; height:48px;
+  border:3px solid #fff2b3;
+  border-radius:50%;
+  box-shadow:0 0 20px #ffcf70;
+  animation:battle-impact-ring .48s ease-out both;
+}
+.battle-impact-number {
+  position:relative;
+  display:block;
+  color:#fff5c2;
+  font:900 clamp(26px,5vw,46px)/1 Fredoka,"Noto Sans TC",sans-serif;
+  white-space:nowrap;
+  text-shadow:0 3px 0 #612b25, 0 0 14px #ff9f5f, 2px 2px 4px #00101d;
+  animation:battle-impact-number .9s cubic-bezier(.16,.8,.25,1) both;
+}
+.battle-impact.is-heavy .battle-impact-number { color:#fff; text-shadow:0 3px 0 #9b3522,0 0 20px #ff835e,2px 2px 4px #00101d; }
+@keyframes battle-impact-ring {
+  0% { opacity:.95; transform:translate(-50%,-50%) scale(.35); }
+  100% { opacity:0; transform:translate(-50%,-50%) scale(2.4); }
+}
+@keyframes battle-impact-number {
+  0% { opacity:0; transform:translateY(6px) scale(.65); }
+  18% { opacity:1; transform:translateY(-8px) scale(1.16); }
+  70% { opacity:1; transform:translateY(-24px) scale(1); }
+  100% { opacity:0; transform:translateY(-36px) scale(.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-impact::before { display:none; }
+  .battle-impact-number { animation:none; }
+  .arena-stage.stage-3d .fighter.hit, .fighter.hit, .fighter.attack { animation:none; }
+}
 .boss-defeat-panel {
   position: absolute;
   inset: 0;
