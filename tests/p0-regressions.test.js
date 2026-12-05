@@ -451,6 +451,20 @@ test('命中提示顯示實際傷害、放在受擊者位置並自動移除', ()
   assert.equal(created.length,1);
 });
 
+test('大絕演出期間暫停回合倒數，演出後繼續倒數', () => {
+  const source=game.slice(game.indexOf('function startTimer()'),game.indexOf('\nfunction setTurn('));
+  const state={timerId:null,time:2,running:true,resolving:true,p1:{health:100},p2:{health:100}};
+  const timer={textContent:'',style:{}};
+  let tick,finished=false;
+  const context=vm.createContext({state,$:()=>timer,document:{hidden:false},clashState:{active:false,pending:false},clearInterval:()=>{},setInterval:fn=>(tick=fn,1),finish:()=>{finished=true;}});
+  vm.runInContext(source,context);
+  context.startTimer(); tick();
+  assert.equal(state.time,2);
+  assert.equal(finished,false);
+  state.resolving=false; tick();
+  assert.equal(state.time,1);
+});
+
 test('Esports 級賽事動態播報跑馬燈與進行曲', () => {
   const consoleHtml = fs.readFileSync(path.join(root, 'console.html'), 'utf8');
   assert.match(consoleHtml, /id="announcer-ticker-container"/);
