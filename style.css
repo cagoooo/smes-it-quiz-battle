@@ -670,7 +670,11 @@ button { font:inherit; } button:focus-visible,a:focus-visible { outline:3px soli
 .arena-stage.stage-3d .fighter {
   transform-style: preserve-3d;
   transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --fight-travel: clamp(22px, 7vw, 68px);
+  --fight-recoil: clamp(8px, 2vw, 20px);
 }
+.arena-stage.stage-3d .fighter-p1 { --fight-recoil-dir: -1; }
+.arena-stage.stage-3d .fighter-p2 { --fight-recoil-dir: 1; }
 
 /* 3D 攻擊躍擊特效 (Fallback) */
 .arena-stage.stage-3d .fighter-p1.attack {
@@ -694,23 +698,33 @@ button { font:inherit; } button:focus-visible,a:focus-visible { outline:3px soli
 
 @keyframes attack-3d-p1 {
   0% { transform: translateX(0) translateZ(0) rotateY(0deg); }
-  40% { transform: translateX(80px) translateZ(70px) rotateY(-12deg) scale(1.05); }
+  10% { transform: translateX(-6px) scale(.98); }
+  23%, 32% { transform: translateX(var(--fight-travel)) translateZ(45px) rotateY(-10deg) scale(1.05); }
+  60% { transform: translateX(6px) scale(1.01); }
   100% { transform: translateX(0) translateZ(0) rotateY(0deg); }
 }
 
 @keyframes attack-3d-p2 {
   0% { transform: translateX(0) translateZ(0) rotateY(0deg) scale(1); }
-  40% { transform: translateX(-80px) translateZ(70px) rotateY(12deg) scale(1.05); }
+  10% { transform: translateX(6px) scale(.98); }
+  23%, 32% { transform: translateX(calc(var(--fight-travel) * -1)) translateZ(45px) rotateY(10deg) scale(1.05); }
+  60% { transform: translateX(-6px) scale(1.01); }
   100% { transform: translateX(0) translateZ(0) rotateY(0deg); }
 }
 
 @keyframes hit-3d-recoil {
   0% { transform: translateZ(0) rotateX(0deg) translateY(0); }
-  15% { transform: translateZ(-90px) rotateX(24deg) translateY(-10px) rotateY(5deg); filter: brightness(1.8) drop-shadow(0 0 15px #ef4444); }
+  15% { transform: translateX(calc(var(--fight-recoil) * var(--fight-recoil-dir))) translateZ(-55px) rotateX(16deg) translateY(-5px) rotateY(5deg); filter: brightness(1.55) drop-shadow(0 0 12px #ef4444); }
   30% { transform: translateZ(-40px) rotateX(-12deg) translateY(4px) rotateY(-3deg); }
   45% { transform: translateZ(-20px) rotateX(8deg) translateY(-2px); }
   60% { transform: translateZ(-8px) rotateX(-4deg) translateY(1px); }
   100% { transform: translateZ(0) rotateX(0deg) translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-stage.stage-3d .fighter-p1.attack,
+  .arena-stage.stage-3d .fighter-p2.attack,
+  .arena-stage.stage-3d .fighter.hit { animation: none; transition: none; }
 }
 
 /* 3D 粒子 Canvas 容器 */

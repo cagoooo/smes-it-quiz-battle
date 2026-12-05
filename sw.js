@@ -1,4 +1,4 @@
-const BUILD_VERSION = '2026.12.05-6';
+const BUILD_VERSION = '2026.12.05-7';
 const CACHE_NAME = `smes-it-quiz-battle-${BUILD_VERSION}`;
 const PRECACHE = [
   './',
